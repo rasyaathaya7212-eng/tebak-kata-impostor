@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tebak Impostor</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #121212; color: white; text-align: center; margin: 0; padding: 20px; }
+        .card { background: #1e1e1e; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); max-width: 400px; margin: auto; }
+        button { background: #ff4757; color: white; border: none; padding: 12px 25px; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 10px; width: 100%; }
+        button:disabled { background: #555; cursor: not-allowed; }
+        input { padding: 10px; border-radius: 5px; border: none; width: 80%; margin-bottom: 15px; text-align: center; font-size: 18px; }
+        #kata-display { font-size: 28px; font-weight: bold; color: #2ed573; margin: 20px 0; min-height: 40px; text-transform: uppercase; letter-spacing: 2px; }
+        .timer { font-size: 16px; color: #ffa502; font-weight: bold; }
+        .hidden { display: none; }
+        #instruksi { font-style: italic; color: #aaa; }
+    </style>
+</head>
+<body>
+
+    <h2>🕵️ Tebak Impostor</h2>
+
+    <div id="setup" class="card">
+        <p>Masukkan Jumlah Pemain:</p>
+        <input type="number" id="jmlPemain" value="3" min="3">
+        <button onclick="mulaiGame()">Mulai Permainan</button>
+    </div>
+
+    <div id="game" class="card hidden">
+        <h3 id="playerTitle">Pemain 1</h3>
+        <div id="kata-box">
+            <p id="instruksi">Klik tombol di bawah untuk melihat katamu</p>
+            <div id="kata-display"></div>
+            <p id="timerText" class="timer"></p>
+        </div>
+        <button id="btnAksi" onclick="tampilkanKata()">Buka Kata</button>
+    </div>
+
+    <div id="finish" class="card hidden">
+        <h3>Semua sudah melihat kata!</h3>
+        <hr>
+        <p>Sekarang silakan berikan 1 Clue secara bergiliran mulai dari Pemain 1.</p>
+        <p style="color: #ff4757;">Siapakah Impostor-nya?</p>
+        <button onclick="location.reload()">Main Lagi (Reset)</button>
+    </div>
+
+    <script src="kata.js"></script>
+
+    <script>
+        let daftarPemain = [];
+        let indexSekarang = 0;
+
+        function mulaiGame() {
+            const jmlInput = document.getElementById('jmlPemain').value;
+            const jml = parseInt(jmlInput);
+
+            if (isNaN(jml) || jml < 3) {
+                return alert("Minimal 3 pemain untuk bermain!");
+            }
+
+            // 1. Reset data agar tidak menumpuk dari game sebelumnya
+            daftarPemain = [];
+            indexSekarang = 0;
+
+            // 2. Pilih pasangan kata random dari kata.js
+            const randIndex = Math.floor(Math.random() * daftarKata.length);
+            const kataSet = daftarKata[randIndex];
+            const kataWarga = kataSet[0];
+            const kataImpostor = kataSet[1];
+
+            // 3. Masukkan kata ke array (Default: 1 Impostor, sisanya Warga)
+            for (let i = 0; i < jml - 1; i++) {
+                daftarPemain.push(kataWarga);
+            }
+            daftarPemain.push(kataImpostor);
+
+            // 4. LOGIKA PENGACAKAN (Fisher-Yates Shuffle)
+            // Ini memastikan posisi Impostor benar-benar acak di setiap permainan
+            for (let i = daftarPemain.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [daftarPemain[i], daftarPemain[j]] = [daftarPemain[j], daftarPemain[i]];
+            }
+
+            document.getElementById('setup').classList.add('hidden');
+            document.getElementById('game').classList.remove('hidden');
+            updateUI();
+        }
+
+        function updateUI() {
+            if (indexSekarang < daftarPemain.length) {
+                document.getElementById('playerTitle').innerText = `Pemain ${indexSekarang + 1}`;
+                document.getElementById('kata-display').innerText = "";
+                document.getElementById('timerText').innerText = "";
+                document.getElementById('instruksi').innerText = "Klik tombol di bawah untuk melihat katamu";
+                document.getElementById('btnAksi').innerText = "Buka Kata";
+                document.getElementById('btnAksi').disabled = false;
+            } else {
+                document.getElementById('game').classList.add('hidden');
+                document.getElementById('finish').classList.remove('hidden');
+            }
+        }
+
+        function tampilkanKata() {
+            const display = document.getElementById('kata-display');
+            const timerText = document.getElementById('timerText');
+            const btn = document.getElementById('btnAksi');
+            
+            // Tampilkan kata milik pemain saat ini
+            display.innerText = daftarPemain[indexSekarang];
+            btn.disabled = true; // Matikan tombol agar tidak diklik berulang kali
+            
+            let detik = 4;
+            timerText.innerText = `Menghilang dalam ${detik} detik...`;
+
+            const hitungMundur = setInterval(() => {
+                detik--;
+                if (detik > 0) {
+                    timerText.innerText = `Menghilang dalam ${detik} detik...`;
+                } else {
+                    clearInterval(hitungMundur);
+                    indexSekarang++; // Lanjut ke pemain berikutnya
+                    updateUI();
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
